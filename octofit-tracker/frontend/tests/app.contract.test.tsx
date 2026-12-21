@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App.js';
@@ -53,6 +54,55 @@ describe('OctoFit presentation contract', () => {
   it('requests workout suggestions for a specific user', async () => {
     renderRoute('/workouts');
     await waitFor(() => expect(fetch).toHaveBeenCalledWith(expect.stringMatching(/\/api\/workouts\/suggestions\/mona(%40|@)example\.com$/)));
+  });
+
+  it('submits an activity through the API', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/api/activities') && init?.method === 'POST') {
+        return new Response(JSON.stringify({ activity: { type: 'cycle', minutes: 25, points: 25 } }), { status: 201 });
+      }
+      return new Response(JSON.stringify({ activities: [] }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    renderRoute('/activities');
+    await user.type(screen.getByLabelText('User ID'), '507f1f77bcf86cd799439011');
+    await user.type(screen.getByLabelText('Team ID'), '507f1f77bcf86cd799439012');
+    await user.selectOptions(screen.getByLabelText('Activity type'), 'cycle');
+    await user.type(screen.getByLabelText('Minutes'), '25');
+    await user.click(screen.getByRole('button', { name: 'Log activity' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/activities', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({
+        userId: '507f1f77bcf86cd799439011',
+        teamId: '507f1f77bcf86cd799439012',
+        type: 'cycle',
+        minutes: 25,
+      }),
+    })));
+  });
+
+  it('submits a team through the API', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/api/teams') && init?.method === 'POST') {
+        return new Response(JSON.stringify({ team: { name: 'Octocats', mascot: 'Mona', members: [] } }), { status: 201 });
+      }
+      return new Response(JSON.stringify({ teams: [] }), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    const user = userEvent.setup();
+    renderRoute('/teams');
+    await user.type(screen.getByLabelText('Team name'), 'Octocats');
+    await user.type(screen.getByLabelText('Mascot'), 'Mona');
+    await user.click(screen.getByRole('button', { name: 'Create team' }));
+
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/teams', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({ name: 'Octocats', mascot: 'Mona', members: [] }),
+    })));
   });
 
   for (const capability of capabilities) {

@@ -1,4 +1,32 @@
-import { CapabilityCard } from './CapabilityCard.js';
+import { useApiResource } from '../api/useApiResource.js';
+
+type Suggestion = { _id?: string; title: string; focus: string; minutes: number; difficulty: string; reason: string };
+type SuggestionsResponse = { suggestions: Suggestion[] };
+const userEmail = 'mona@example.com';
+
 export default function Workouts() {
-  return <CapabilityCard title="Workout suggestions" description="Recommend workouts from activity patterns." />;
+  const { data, loading, error } = useApiResource<SuggestionsResponse>(
+    `/api/workouts/suggestions/${encodeURIComponent(userEmail)}`,
+  );
+
+  return (
+    <section>
+      <h2>Workout suggestions</h2>
+      <p>Recommendations for {userEmail}, based on fitness goals and recent activity.</p>
+      {loading && <p role="status">Loading workout suggestions...</p>}
+      {error && <p role="alert">Unable to load workout suggestions: {error}</p>}
+      {!loading && !error && data?.suggestions.length === 0 && <p role="status">No workout suggestions yet.</p>}
+      {!loading && !error && data && data.suggestions.length > 0 && (
+        <ul className="list-group">
+          {data.suggestions.map((suggestion, index) => (
+            <li className="list-group-item" key={suggestion._id ?? `${suggestion.title}-${index}`}>
+              <h3 className="h5">{suggestion.title}</h3>
+              <p>{suggestion.focus} · {suggestion.minutes} minutes · {suggestion.difficulty}</p>
+              <p className="mb-0">{suggestion.reason}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
 }
