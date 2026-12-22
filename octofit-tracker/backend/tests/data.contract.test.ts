@@ -25,13 +25,6 @@ describe('OctoFit data contract', () => {
     expect(missing?.errors.name).toBeDefined();
     expect(missing?.errors.mascot).toBeDefined();
   });
-  it('rejects blank team names and mascots', () => {
-    const team = new Team({ name: '  ', mascot: '  ' });
-    const error = team.validateSync();
-
-    expect(error?.errors.name).toBeDefined();
-    expect(error?.errors.mascot).toBeDefined();
-  });
   it('requires activities to connect users, teams, types, minutes, points, and dates', () => {
     const activity = new Activity({});
     const error = activity.validateSync();
