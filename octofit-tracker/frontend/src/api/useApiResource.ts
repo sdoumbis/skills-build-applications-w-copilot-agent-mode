@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getJson } from './client.js';
 
-export function useApiResource<T>(path: string) {
+export function useApiResource<T>(load: () => Promise<T>) {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -10,13 +9,13 @@ export function useApiResource<T>(path: string) {
     setLoading(true);
     setError(null);
     try {
-      setData(await getJson<T>(path));
+      setData(await load());
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Unexpected request failure');
     } finally {
       setLoading(false);
     }
-  }, [path]);
+  }, [load]);
 
   useEffect(() => {
     void reload();

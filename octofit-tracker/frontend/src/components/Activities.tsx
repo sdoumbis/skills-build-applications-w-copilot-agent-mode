@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react';
 import { useState } from 'react';
-import { postJson } from '../api/client.js';
+import { getJson, postJson } from '../api/client.js';
 import { useApiResource } from '../api/useApiResource.js';
 
 type Activity = {
@@ -14,8 +14,12 @@ type Activity = {
 type ActivityResponse = { activities: Activity[] };
 type ActivityInput = { userId: string; teamId: string; type: string; minutes: number };
 
+function loadActivities() {
+  return getJson<ActivityResponse>('/api/activities');
+}
+
 export default function Activities() {
-  const { data, loading, error, reload } = useApiResource<ActivityResponse>('/api/activities');
+  const { data, loading, error, reload } = useApiResource(loadActivities);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {

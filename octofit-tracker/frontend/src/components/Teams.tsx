@@ -1,13 +1,17 @@
 import type { FormEvent } from 'react';
 import { useState } from 'react';
-import { postJson } from '../api/client.js';
+import { getJson, postJson } from '../api/client.js';
 import { useApiResource } from '../api/useApiResource.js';
 
 type Team = { _id?: string; name: string; mascot: string; members: string[] };
 type TeamResponse = { teams: Team[] };
 
+function loadTeams() {
+  return getJson<TeamResponse>('/api/teams');
+}
+
 export default function Teams() {
-  const { data, loading, error, reload } = useApiResource<TeamResponse>('/api/teams');
+  const { data, loading, error, reload } = useApiResource(loadTeams);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
